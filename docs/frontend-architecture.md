@@ -15,6 +15,7 @@ App
     ├── DatabaseScreen
     │   ├── StatusBanners
     │   ├── DataScreen
+    │   ├── CardsScreen
     │   ├── StructureScreen
     │   ├── DiagramScreen
     │   ├── SqlScreen
@@ -73,6 +74,49 @@ src/
 
 Feature hooks and feature-specific components live with their feature. The UI
 folder contains only reusable primitives.
+
+## Loading data
+
+`useTablePageLoader` owns the two read paths:
+
+- **Keyset** — `loadPage` when there is no filter or sort. It asks for
+  `rowid > cursor` and uses the cursor for next/previous.
+- **Offset** — `loadTablePage` when a filter or sort is active. It sends the
+  filter, sort, `offset`, and page size to the core.
+
+Table metadata (`describeTable`, `foreignKeys`) loads in parallel with the first
+page. A request id guards against a slow response overwriting a newer table
+selection. Row counts are requested separately and capped by the core.
+
+`useTableNavigation` applies a page result to the grid and pager. `DataScreen`
+renders the filter bar, grid, row detail and pending bar; it does not fetch
+pages itself.
+
+## Pending edits
+
+`usePendingStore` is the single source of truth for staged inserts, updates and
+deletes. `usePendingEdits` combines it with row selection, and
+`usePendingMutations` turns it into `api.saveChanges`.
+
+The guard is deliberate: while any change is pending, table switches, sorts,
+filters, refreshes, opens and table creation are blocked with a notice. The
+external-change poller also refuses to reload the table. This keeps a staged
+row from being applied to the wrong table or silently discarded.
+
+## Diagram
+
+`DiagramScreen` loads `DiagramView` lazily, so the React Flow and Dagre code
+only ships when the tab is opened. Node positions are persisted per database;
+**Auto layout** recomputes them with Dagre.
+
+## Cards
+
+`CardsScreen` is read-only. `useCardTemplates` stores layout choices and field
+groups per database in `localStorage`; `useCardPage` loads rows, search and sort.
+The full-page record view reuses the same template and never edits data.
+
+See [architecture.md](architecture.md) for the Rust side and the database
+invariants.
 
 ## State ownership
 

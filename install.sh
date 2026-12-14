@@ -131,8 +131,12 @@ for entry in "${icon_targets[@]}"; do
 done
 
 # Scalable icon (crisp at any size) when the source SVG is available.
+# Always replace a previously installed scalable icon: an old design left in
+# hicolor/scalable wins over the PNG sizes in GNOME's icon lookup.
 if [[ -f "$root/assets/dbgo-icon.svg" ]]; then
   install -Dm644 "$root/assets/dbgo-icon.svg" "$icons_dir/scalable/apps/db-go.svg"
+else
+  rm -f "$icons_dir/scalable/apps/db-go.svg"
 fi
 
 # Desktop entry, with Exec pointing at this prefix.
